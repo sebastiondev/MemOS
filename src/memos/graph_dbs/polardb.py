@@ -2254,14 +2254,12 @@ class PolarDBGraphDB(BaseGraphDB):
 
         try:
             query = f"""
-                SELECT * FROM cypher('{self.db_name}_graph', $$
-                MATCH (n:Memory)
-                WHERE n.user_name = '{user_name}'
-                DETACH DELETE n
-                $$) AS (result agtype)
+                DELETE FROM "{self.db_name}_graph"."Memory"
+                WHERE ag_catalog.agtype_access_operator(properties, '"user_name"'::agtype) = %s::agtype
             """
+            params = [self.format_param_value(user_name)]
             with self._get_connection() as conn, conn.cursor() as cursor:
-                cursor.execute(query)
+                cursor.execute(query, params)
                 logger.info("Cleared all nodes from database.")
 
         except Exception as e:
